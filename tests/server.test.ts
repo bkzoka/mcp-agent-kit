@@ -1,6 +1,7 @@
 import { InMemoryStore } from "../src/memory.ts";
 import { McpServer } from "../src/mcp/server.ts";
 import type { JsonRpcFailure, JsonRpcResponse, JsonRpcSuccess } from "../src/mcp/protocol.ts";
+import { textResult } from "../src/mcp/protocol.ts";
 import { createMemoryTools, createUtilityTools } from "../src/tools.ts";
 
 function expectSuccess(response: JsonRpcResponse | null): JsonRpcSuccess {
@@ -43,6 +44,10 @@ async function callTool(
     params: { name, arguments: args },
   });
   return expectSuccess(response);
+}
+
+function toolResult(response: JsonRpcSuccess): { isError?: boolean; content: { text: string }[] } {
+  return response.result as { isError?: boolean; content: { text: string }[] };
 }
 
 Deno.test("initialize negocia versão e serverInfo", async () => {
@@ -119,4 +124,58 @@ Deno.test("notificação não gera resposta", async () => {
 Deno.test("JSON malformado retorna -32700", async () => {
   const response = expectFailure(await build().handleLine("{isto não é json"));
   assert(response.error.code === -32700, "código de parse");
+});
+
+Deno.test("argumento obrigatório ausente é rejeitado antes de executar", async () => {
+  const response = await callTool(build(), 10, "add", { a: 2 });
+  const result = toolResult(response);
+  assert(result.isError === true, "erro de ferramenta");
+  assert(result.content[0].text.includes("'b'"), "cita o argumento ausente");
+});
+
+Deno.test("argumento extra é rejeitado (additionalProperties: false)", async () => {
+  const response = await callTool(build(), 11, "add", { a: 2, b: 3, c: 4 });
+  const result = toolResult(response);
+  assert(result.isError === true, "erro de ferramenta");
+  assert(result.content[0].text.includes("desconhecido"), "cita o argumento extra");
+});
+
+Deno.test("arguments não-objeto é rejeitado", async () => {
+  const response = await build().handle({
+    jsonrpc: "2.0",
+    id: 12,
+    method: "tools/call",
+    params: { name: "add", arguments: "x" },
+  });
+  const result = toolResult(expectSuccess(response));
+  assert(result.isError === true, "erro de ferramenta");
+  assert(result.content[0].text.includes("objeto"), "explica que arguments deve ser objeto");
+});
+
+Deno.test("validação acontece antes da execução do handler", async () => {
+  const server = new McpServer({ name: "t", version: "0.0.0" });
+  let called = false;
+  server.registerTool({
+    name: "probe",
+    description: "só para testar a validação",
+    inputSchema: {
+      type: "object",
+      properties: { x: { type: "string" } },
+      required: ["x"],
+      additionalProperties: false,
+    },
+    handler: () => {
+      called = true;
+      return textResult("ok");
+    },
+  });
+  const response = await server.handle({
+    jsonrpc: "2.0",
+    id: 13,
+    method: "tools/call",
+    params: { name: "probe", arguments: {} },
+  });
+  const result = toolResult(expectSuccess(response));
+  assert(result.isError === true, "rejeitado por falta do argumento obrigatório");
+  assert(!called, "handler não executou");
 });

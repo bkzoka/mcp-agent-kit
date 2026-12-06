@@ -9,6 +9,7 @@ import {
   type McpTool,
   type ToolCallResult,
   textResult,
+  validateToolArguments,
 } from "./protocol.ts";
 
 export interface McpServerOptions {
@@ -115,7 +116,24 @@ export class McpServer {
       return success(id, textResult(`ferramenta desconhecida: ${params.name}`, true));
     }
 
+    if (params.arguments !== undefined && !isRecord(params.arguments)) {
+      return success(
+        id,
+        textResult(`'arguments' deve ser um objeto para '${tool.name}'`, true),
+      );
+    }
     const args = isRecord(params.arguments) ? params.arguments : {};
+
+    // Validação do schema antes de qualquer execução: argumentos inválidos
+    // nunca chegam ao handler.
+    const errors = validateToolArguments(tool, args);
+    if (errors.length > 0) {
+      return success(
+        id,
+        textResult(`argumentos inválidos para '${tool.name}': ${errors.join("; ")}`, true),
+      );
+    }
+
     try {
       const result: ToolCallResult = await tool.handler(args);
       return success(id, result);

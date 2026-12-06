@@ -9,6 +9,7 @@
 - **Ferramentas de memória**: `memory_set`, `memory_get`, `memory_delete`, `memory_list`, `memory_search`.
 - **Utilitários**: `echo`, `add`, `now`.
 - **Erros corretos**: `-32700` parse, `-32600` request inválido, `-32601` método, `-32602` params, `-32603` interno; erros de ferramenta viram `isError: true` no resultado.
+- **Validação de schema**: antes de executar, os argumentos são validados contra o `inputSchema` da ferramenta (obrigatórios, tipos e `additionalProperties: false`); argumento inválido vira `isError: true` com mensagem clara, sem chegar ao handler.
 
 ## Rodando como servidor MCP
 
@@ -40,7 +41,7 @@ Configuração típica de cliente MCP:
 ## Usando como biblioteca
 
 ```ts
-import { McpServer, InMemoryStore, createMemoryTools } from "@bkzoka/mcp-agent-kit";
+import { McpServer, InMemoryStore, createMemoryTools } from "https://raw.githubusercontent.com/bkzoka/mcp-agent-kit/main/mod.ts";
 
 const server = new McpServer({ name: "meu-servidor", version: "0.1.0" });
 for (const tool of createMemoryTools(new InMemoryStore())) {
@@ -55,6 +56,8 @@ const resposta = await server.handle({
   params: { name: "memory_set", arguments: { key: "cor", value: "azul" } },
 });
 ```
+
+> Usando o repositório clonado, importe de `./mod.ts`. Para publicar no JSR (`jsr:@bkzoka/mcp-agent-kit`), basta adicionar um workflow com `deno publish` — a integração do GitHub usada aqui não tem permissão para criar arquivos em `.github/workflows`.
 
 Criar uma ferramenta nova é só um objeto:
 
@@ -81,7 +84,7 @@ deno task demo     # sobe o servidor, envia 5 requisições e confere as respost
 ```
 
 ## Estrutura
-- `src/mcp/protocol.ts` — tipos JSON-RPC/MCP, códigos de erro, helpers
+- `src/mcp/protocol.ts` — tipos JSON-RPC/MCP, códigos de erro, helpers e validação de `inputSchema`
 - `src/mcp/server.ts` — `McpServer` (dispatch + `serveStdio`)
 - `src/memory.ts` — `InMemoryStore` serializável
 - `src/tools.ts` — ferramentas de memória e utilitários
@@ -89,6 +92,10 @@ deno task demo     # sobe o servidor, envia 5 requisições e confere as respost
 - `tests/` — testes do protocolo e da memória
 
 > Escopo: é um núcleo didático e funcional, não uma implementação completa do MCP (sem resources/prompts/sampling). O transporte, os tipos e o dispatch são compatíveis com o subconjunto de tools.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).
 
 ---
 Desenvolvido por [bkzoka](https://github.com/bkzoka) ☁️

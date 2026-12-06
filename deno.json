@@ -1,0 +1,14 @@
+{
+  "name": "@bkzoka/mcp-agent-kit",
+  "version": "1.0.0",
+  "exports": "./mod.ts",
+  "tasks": {
+    "check": "deno check mod.ts bin/server.ts",
+    "test": "deno test tests/",
+    "serve": "deno run --allow-read bin/server.ts",
+    "demo": "bash scripts/mcp_demo.sh"
+  },
+  "compilerOptions": {
+    "strict": true
+  }
+}

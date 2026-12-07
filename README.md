@@ -57,7 +57,7 @@ const resposta = await server.handle({
 });
 ```
 
-> Usando o repositório clonado, importe de `./mod.ts`. Para publicar no JSR (`jsr:@bkzoka/mcp-agent-kit`), basta adicionar um workflow com `deno publish` — a integração do GitHub usada aqui não tem permissão para criar arquivos em `.github/workflows`.
+> Importe de `./mod.ts` no repositório clonado ou de `jsr:@bkzoka/mcp-agent-kit` após a publicação. O workflow já está em `.github/workflows/publish.yml`: na primeira vez, rode `npx jsr publish` localmente e vincule o repositório nas configurações do pacote no jsr.io; depois, criar uma tag `v*` publica automaticamente.
 
 Criar uma ferramenta nova é só um objeto:
 
